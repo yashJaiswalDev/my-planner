@@ -1,0 +1,851 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Punch Card — habits, tasks, study</title>
+<meta name="description" content="A daily planner for habits, tasks and study — punch-card habit tracking with study session logging.">
+<meta name="theme-color" content="#E3E7E1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Punch·Card">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --paper:#E3E7E1;
+    --card:#EFF1EC;
+    --ink:#12211C;
+    --ink-soft:#4C5C54;
+    --ink-faint:#8A968F;
+    --rule:#C4CBC2;
+    --brick:#B0402A;
+    --teal:#1E5E55;
+    --ochre:#BE8425;
+
+    --sp:clamp(14px,2.2vw,22px);
+    --r:3px;
+
+    --display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+    --body:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,sans-serif;
+    --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--paper);
+    background-image:
+      repeating-linear-gradient(to right,rgba(18,33,28,.05) 0 1px,transparent 1px 26px),
+      repeating-linear-gradient(to bottom,rgba(18,33,28,.05) 0 1px,transparent 1px 26px);
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:15px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:var(--sp) var(--sp) 72px}
+
+  /* ---------- masthead ---------- */
+  .masthead{
+    display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 24px;
+    padding:22px 0 16px;border-bottom:2px solid var(--ink);
+  }
+  .mark{
+    font-family:var(--display);font-weight:800;font-size:clamp(30px,5.4vw,46px);
+    letter-spacing:-.03em;line-height:.95;margin:0;
+  }
+  .mark span{color:var(--brick)}
+  .stamp{
+    font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink-soft);margin-left:auto;text-align:right;
+  }
+  .stamp b{display:block;color:var(--ink);font-weight:600;font-size:13px;letter-spacing:.06em}
+
+  /* ---------- tabs ---------- */
+  nav.tabs{display:flex;gap:0;flex-wrap:wrap;border-bottom:1px solid var(--rule);margin-bottom:calc(var(--sp) + 4px)}
+  .tab{
+    appearance:none;background:none;border:0;border-bottom:2px solid transparent;
+    font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--ink-soft);padding:14px 16px;cursor:pointer;margin-bottom:-1px;
+  }
+  .tab:hover{color:var(--ink)}
+  .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--brick);font-weight:600}
+  .tab:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+
+  /* ---------- structure ---------- */
+  .grid{display:grid;gap:var(--sp)}
+  @media(min-width:860px){ .grid.two{grid-template-columns:1.15fr .85fr} }
+
+  .panel{
+    background:var(--card);border:1px solid var(--rule);border-radius:var(--r);
+    padding:calc(var(--sp) - 2px);
+  }
+  /* punch-card corner cut — the physical tell */
+  .panel.cut{clip-path:polygon(0 0,calc(100% - 20px) 0,100% 20px,100% 100%,0 100%)}
+
+  .panel h2{
+    font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--ink-soft);margin:0 0 14px;font-weight:600;
+    display:flex;align-items:center;gap:10px;
+  }
+  .panel h2::after{content:"";flex:1;height:1px;background:var(--rule)}
+  .panel h2 .count{font-size:11px;color:var(--ink-faint);letter-spacing:.06em}
+
+  /* ---------- controls ---------- */
+  input,select,textarea,button{font-family:inherit;font-size:14px;color:var(--ink)}
+  input[type=text],input[type=date],input[type=number],select,textarea{
+    background:#F7F8F5;border:1px solid var(--rule);border-radius:var(--r);
+    padding:9px 10px;width:100%;
+  }
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--teal);outline-offset:-1px;border-color:var(--teal)}
+  label.fld{display:block}
+  label.fld > span{
+    display:block;font-family:var(--mono);font-size:10px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--ink-faint);margin-bottom:4px;
+  }
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row > *{flex:1 1 130px}
+  .row > .grow2{flex:2 1 220px}
+
+  .btn{
+    background:var(--ink);color:var(--card);border:1px solid var(--ink);border-radius:var(--r);
+    padding:9px 16px;cursor:pointer;font-family:var(--mono);font-size:12px;
+    letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;
+  }
+  .btn:hover{background:var(--teal);border-color:var(--teal)}
+  .btn.ghost{background:transparent;color:var(--ink-soft);border-color:var(--rule)}
+  .btn.ghost:hover{color:var(--ink);border-color:var(--ink);background:transparent}
+  .btn:focus-visible,.chip:focus-visible,.punch:focus-visible,.tick:focus-visible,.xx:focus-visible{
+    outline:2px solid var(--teal);outline-offset:2px
+  }
+
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .chip{
+    background:transparent;border:1px solid var(--rule);border-radius:100px;
+    padding:5px 12px;cursor:pointer;font-family:var(--mono);font-size:11px;
+    letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);
+  }
+  .chip[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+
+  /* ---------- punch card (signature) ---------- */
+  .habit{padding:12px 0;border-bottom:1px dashed var(--rule)}
+  .habit:last-child{border-bottom:0;padding-bottom:0}
+  .habit-top{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+  .habit-name{font-weight:600;font-size:15px;flex:1;min-width:0;word-break:break-word}
+  .streak{
+    font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--ink-faint);
+    white-space:nowrap;
+  }
+  .streak.hot{color:var(--brick)}
+  .card-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+  .daylab{
+    font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--ink-faint);text-align:center;padding-bottom:3px;
+  }
+  .punch{
+    aspect-ratio:1/1;border:1px solid var(--rule);border-radius:2px;background:#F7F8F5;
+    cursor:pointer;position:relative;padding:0;transition:transform .12s ease,background .12s ease;
+  }
+  .punch:hover{border-color:var(--ink-soft)}
+  .punch[data-on="1"]{
+    background:var(--ink);border-color:var(--ink);
+    box-shadow:inset 0 0 0 3px var(--card),inset 0 2px 4px rgba(0,0,0,.35);
+  }
+  .punch[data-today="1"]{border-color:var(--brick);border-width:2px}
+  .punch[data-future="1"]{opacity:.4;cursor:not-allowed}
+  .punch.pop{transform:scale(.86)}
+  @media(prefers-reduced-motion:reduce){ .punch{transition:none} .punch.pop{transform:none} }
+
+  /* ---------- tasks ---------- */
+  ul.list{list-style:none;margin:0;padding:0}
+  .task{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px dashed var(--rule)}
+  .task:last-child{border-bottom:0}
+  .tick{
+    flex:none;width:19px;height:19px;margin-top:2px;border:1.5px solid var(--ink-soft);
+    border-radius:2px;background:#F7F8F5;cursor:pointer;padding:0;
+  }
+  .tick[data-on="1"]{background:var(--teal);border-color:var(--teal);
+    box-shadow:inset 0 0 0 3px var(--card)}
+  .task-body{flex:1;min-width:0}
+  .task-title{word-break:break-word}
+  .task[data-done="1"] .task-title{text-decoration:line-through;color:var(--ink-faint)}
+  .meta{
+    font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--ink-faint);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap;
+  }
+  .pri{font-weight:600}
+  .pri.high{color:var(--brick)}
+  .pri.med{color:var(--ochre)}
+  .pri.low{color:var(--ink-faint)}
+  .due.late{color:var(--brick);font-weight:600}
+  .xx{
+    flex:none;background:none;border:0;color:var(--ink-faint);cursor:pointer;
+    font-family:var(--mono);font-size:14px;line-height:1;padding:4px 2px;
+  }
+  .xx:hover{color:var(--brick)}
+
+  /* ---------- study ---------- */
+  .topic{padding:11px 0;border-bottom:1px dashed var(--rule)}
+  .topic:last-child{border-bottom:0}
+  .topic-top{display:flex;align-items:baseline;gap:10px}
+  .topic-name{font-weight:600;flex:1;min-width:0}
+  .hrs{font-family:var(--mono);font-size:11px;color:var(--ink-soft);white-space:nowrap}
+  .bar{height:8px;background:#DDE2DA;border-radius:2px;margin-top:7px;overflow:hidden}
+  .bar > i{display:block;height:100%;background:var(--teal);border-radius:2px;transition:width .3s ease}
+  .bar > i.full{background:var(--ochre)}
+  @media(prefers-reduced-motion:reduce){ .bar > i{transition:none} }
+  .sess{
+    display:flex;gap:10px;align-items:baseline;padding:7px 0;
+    border-bottom:1px dashed var(--rule);font-size:14px;
+  }
+  .sess:last-child{border-bottom:0}
+  .sess .when{font-family:var(--mono);font-size:11px;color:var(--ink-faint);white-space:nowrap}
+  .sess .what{flex:1;min-width:0;word-break:break-word}
+
+  /* ---------- stats ---------- */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:2px;background:var(--rule)}
+  .stat{background:var(--card);padding:14px 12px}
+  .stat b{
+    display:block;font-family:var(--mono);font-size:26px;font-weight:500;
+    letter-spacing:-.02em;line-height:1.1;
+  }
+  .stat span{
+    font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--ink-faint);
+  }
+  .stat.accent b{color:var(--brick)}
+
+  .empty{
+    font-size:14px;color:var(--ink-soft);padding:14px 0;
+  }
+  .empty b{display:block;font-weight:600;color:var(--ink);margin-bottom:2px}
+
+  .divider{height:1px;background:var(--rule);margin:16px 0}
+  .foot{
+    margin-top:26px;padding-top:12px;border-top:1px solid var(--rule);
+    font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--ink-faint);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  }
+  #saveNote{transition:opacity .3s ease}
+  .hidden{display:none !important}
+</style>
+
+<div class="wrap">
+  <header class="masthead">
+    <h1 class="mark">Punch<span>·</span>Card</h1>
+    <div class="stamp">
+      <b id="todayLong">—</b>
+      <span id="weekLabel">week —</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab" role="tab" data-view="today" aria-selected="true">Today</button>
+    <button class="tab" role="tab" data-view="habits" aria-selected="false">Habits</button>
+    <button class="tab" role="tab" data-view="tasks" aria-selected="false">Tasks</button>
+    <button class="tab" role="tab" data-view="study" aria-selected="false">Study</button>
+  </nav>
+
+  <!-- TODAY -->
+  <section id="view-today">
+    <div class="grid two">
+      <div class="grid">
+        <div class="panel cut">
+          <h2>Today's card <span class="count" id="habitCount"></span></h2>
+          <div id="todayHabits"></div>
+        </div>
+        <div class="panel">
+          <h2>Due &amp; overdue <span class="count" id="dueCount"></span></h2>
+          <ul class="list" id="todayTasks"></ul>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="panel">
+          <h2>Log a session</h2>
+          <div class="row">
+            <label class="fld grow2"><span>Topic</span>
+              <select id="qsTopic"></select>
+            </label>
+            <label class="fld"><span>Minutes</span>
+              <input type="number" id="qsMin" min="1" max="1440" step="5" value="45">
+            </label>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <label class="fld grow2"><span>Note (optional)</span>
+              <input type="text" id="qsNote" placeholder="What did you cover?">
+            </label>
+            <button class="btn" id="qsAdd" style="flex:0 0 auto">Log it</button>
+          </div>
+          <div class="divider"></div>
+          <div id="todayStudy"></div>
+        </div>
+        <div class="panel">
+          <h2>This week</h2>
+          <div class="stats" id="weekStats"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HABITS -->
+  <section id="view-habits" class="hidden">
+    <div class="grid two">
+      <div class="panel cut">
+        <h2>The card <span class="count">last 7 days</span></h2>
+        <div id="habitBoard"></div>
+      </div>
+      <div class="grid">
+        <div class="panel">
+          <h2>Add a habit</h2>
+          <div class="row">
+            <input type="text" id="habitName" class="grow2" placeholder="e.g. Solve one DSA problem" maxlength="60">
+            <button class="btn" id="habitAdd" style="flex:0 0 auto">Add</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Streaks</h2>
+          <div id="streakList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TASKS -->
+  <section id="view-tasks" class="hidden">
+    <div class="grid two">
+      <div class="panel">
+        <h2>All tasks <span class="count" id="taskCount"></span></h2>
+        <div class="chips" id="taskFilters">
+          <button class="chip" data-f="open" aria-pressed="true">Open</button>
+          <button class="chip" data-f="today" aria-pressed="false">Today</button>
+          <button class="chip" data-f="Work" aria-pressed="false">Work</button>
+          <button class="chip" data-f="Study" aria-pressed="false">Study</button>
+          <button class="chip" data-f="Personal" aria-pressed="false">Personal</button>
+          <button class="chip" data-f="done" aria-pressed="false">Done</button>
+        </div>
+        <ul class="list" id="taskList"></ul>
+      </div>
+      <div class="panel cut">
+        <h2>Add a task</h2>
+        <label class="fld" style="margin-bottom:8px"><span>Task</span>
+          <input type="text" id="tTitle" placeholder="e.g. Finish Spring Security module" maxlength="120">
+        </label>
+        <div class="row">
+          <label class="fld"><span>Priority</span>
+            <select id="tPri"><option>High</option><option selected>Medium</option><option>Low</option></select>
+          </label>
+          <label class="fld"><span>Category</span>
+            <select id="tCat"><option>Work</option><option selected>Study</option><option>Personal</option></select>
+          </label>
+        </div>
+        <label class="fld" style="margin:8px 0 12px"><span>Due date</span>
+          <input type="date" id="tDue">
+        </label>
+        <button class="btn" id="taskAdd">Add task</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STUDY -->
+  <section id="view-study" class="hidden">
+    <div class="grid two">
+      <div class="grid">
+        <div class="panel cut">
+          <h2>Topics <span class="count">hours vs weekly goal</span></h2>
+          <div id="topicList"></div>
+        </div>
+        <div class="panel">
+          <h2>Recent sessions</h2>
+          <div id="sessionList"></div>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="panel">
+          <h2>Log a session</h2>
+          <div class="row">
+            <label class="fld grow2"><span>Topic</span><select id="sTopic"></select></label>
+            <label class="fld"><span>Minutes</span><input type="number" id="sMin" min="1" max="1440" step="5" value="45"></label>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <label class="fld"><span>Date</span><input type="date" id="sDate"></label>
+            <label class="fld grow2"><span>Note</span><input type="text" id="sNote" placeholder="Optional"></label>
+          </div>
+          <button class="btn" id="sAdd" style="margin-top:12px">Log session</button>
+        </div>
+        <div class="panel">
+          <h2>Add a topic</h2>
+          <div class="row">
+            <input type="text" id="topName" class="grow2" placeholder="e.g. Kafka" maxlength="40">
+            <label class="fld" style="flex:0 0 110px"><span>Goal h/wk</span>
+              <input type="number" id="topGoal" min="1" max="60" value="4">
+            </label>
+          </div>
+          <button class="btn" id="topAdd" style="margin-top:10px">Add topic</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot">
+    <span id="saveNote">&nbsp;</span>
+    <span class="reset-zone">
+      <button class="btn ghost" id="resetAll" style="padding:4px 10px">Clear all data</button>
+      <span id="resetConfirm" class="hidden" style="display:none;align-items:center;gap:8px;flex-wrap:wrap">
+        <span style="color:var(--ink)">Clear every habit, task and session?</span>
+        <button class="btn" id="resetYes" style="padding:4px 10px;background:var(--brick);border-color:var(--brick)">Yes, clear it</button>
+        <button class="btn ghost" id="resetNo" style="padding:4px 10px">Keep it</button>
+      </span>
+    </span>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "punchcard:v1";
+  var DAY = 86400000;
+
+  /* ---------- date helpers (local time) ---------- */
+  function key(d){
+    return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  }
+  function parseKey(s){ var p = String(s).split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+  function today(){ var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+  function shift(d,n){ return new Date(d.getTime() + n*DAY); }
+  function last7(){ var t = today(), a = []; for(var i=6;i>=0;i--) a.push(shift(t,-i)); return a; }
+  function weekStart(){ var t = today(); var dow = (t.getDay()+6)%7; return shift(t,-dow); } // Monday
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+  /* ---------- state ---------- */
+  function seed(){
+    var t = [["Core Java",5],["Spring Boot",5],["System Design",3],["DSA",4],["Projects",3],["Interview Prep",2]];
+    return {
+      habits: [
+        {id:uid(), name:"Solve one DSA problem", done:{}},
+        {id:uid(), name:"Study 1 focused hour",  done:{}},
+        {id:uid(), name:"Move for 30 minutes",   done:{}}
+      ],
+      tasks: [],
+      topics: t.map(function(x){ return {id:uid(), name:x[0], goal:x[1]}; }),
+      sessions: []
+    };
+  }
+  var state = seed();
+
+  // Storage backend: Claude's window.storage when running inside a Claude
+  // artifact; the browser's localStorage everywhere else (self-hosted,
+  // opened as a local file, installed as a home-screen app). Same file,
+  // whichever place it's opened.
+  var claudeStorage = typeof window !== "undefined" && window.storage && typeof window.storage.get === "function";
+  var localOk = (function(){
+    try{ var k = "__t__"; localStorage.setItem(k,"1"); localStorage.removeItem(k); return true; }
+    catch(e){ return false; }
+  })();
+  var storageOn = claudeStorage || localOk;
+
+  function note(msg){
+    var el = document.getElementById("saveNote");
+    el.textContent = msg; el.style.opacity = "1";
+    clearTimeout(note._t);
+    note._t = setTimeout(function(){ el.style.opacity = ".35"; }, 1600);
+  }
+  var saveTimer;
+  function save(){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function(){
+      if(claudeStorage){
+        try{
+          Promise.resolve(window.storage.set(KEY, JSON.stringify(state)))
+            .then(function(){ note("Saved"); })
+            .catch(function(){ note("Couldn't save — changes kept for this session"); });
+        }catch(e){ note("Couldn't save — changes kept for this session"); }
+      } else if(localOk){
+        try{ localStorage.setItem(KEY, JSON.stringify(state)); note("Saved to this device"); }
+        catch(e){ note("Couldn't save — changes kept for this session"); }
+      } else {
+        note("Changes kept for this session only");
+      }
+    }, 250);
+  }
+  function applyLoaded(s){
+    state = {
+      habits: Array.isArray(s.habits)? s.habits : [],
+      tasks: Array.isArray(s.tasks)? s.tasks : [],
+      topics: Array.isArray(s.topics)? s.topics : [],
+      sessions: Array.isArray(s.sessions)? s.sessions : []
+    };
+  }
+  function load(){
+    if(claudeStorage){
+      return Promise.resolve(window.storage.get(KEY))
+        .then(function(r){ if(r && r.value) applyLoaded(JSON.parse(r.value)); })
+        .catch(function(){ /* first run: nothing stored yet */ });
+    }
+    if(localOk){
+      try{
+        var raw = localStorage.getItem(KEY);
+        if(raw) applyLoaded(JSON.parse(raw));
+      }catch(e){ /* first run or corrupt data: start fresh */ }
+    }
+    return Promise.resolve();
+  }
+
+  /* ---------- derived ---------- */
+  function streak(h){
+    var n = 0, d = today();
+    if(!h.done[key(d)]) d = shift(d,-1);           // today not punched yet is fine
+    while(h.done[key(d)]){ n++; d = shift(d,-1); }
+    return n;
+  }
+  function minutesIn(fromDate, topicId){
+    var from = key(fromDate), total = 0;
+    state.sessions.forEach(function(s){
+      if(s.date >= from && (!topicId || s.topicId === topicId)) total += s.minutes;
+    });
+    return total;
+  }
+  function hrs(m){ return (m/60).toFixed(m % 60 === 0 ? 0 : 1); }
+  function topicName(id){
+    var t = state.topics.filter(function(x){ return x.id === id; })[0];
+    return t ? t.name : "Removed topic";
+  }
+
+  /* ---------- renderers ---------- */
+  var DOW = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+
+  function stripHTML(h, days){
+    var t = key(today());
+    var head = days.map(function(d){
+      return '<div class="daylab">' + d.getDate() + "</div>";
+    }).join("");
+    var cells = days.map(function(d){
+      var k = key(d), on = h.done[k] ? 1 : 0;
+      return '<button class="punch" data-h="' + h.id + '" data-d="' + k + '" data-on="' + on + '"' +
+        (k === t ? ' data-today="1"' : "") +
+        ' aria-pressed="' + (on?"true":"false") + '" aria-label="' + esc(h.name) + " on " + k + '"></button>';
+    }).join("");
+    return '<div class="card-strip">' + head + "</div>" +
+           '<div class="card-strip" style="margin-top:2px">' + cells + "</div>";
+  }
+
+  function renderTodayHabits(){
+    var box = document.getElementById("todayHabits");
+    var t = key(today());
+    document.getElementById("habitCount").textContent =
+      state.habits.filter(function(h){ return h.done[t]; }).length + " / " + state.habits.length + " punched";
+    if(!state.habits.length){
+      box.innerHTML = '<div class="empty"><b>No habits yet.</b>Add your first one on the Habits tab — one line, something you can do today.</div>';
+      return;
+    }
+    box.innerHTML = state.habits.map(function(h){
+      var s = streak(h), on = h.done[t] ? 1 : 0;
+      return '<div class="habit"><div class="habit-top">' +
+        '<button class="tick" data-todayhabit="' + h.id + '" data-on="' + on + '" aria-pressed="' + (on?"true":"false") +
+        '" aria-label="Punch ' + esc(h.name) + ' for today"></button>' +
+        '<span class="habit-name">' + esc(h.name) + "</span>" +
+        '<span class="streak' + (s>=3?" hot":"") + '">' + (s ? s + "d streak" : "no streak") + "</span>" +
+        "</div>" + stripHTML(h, last7()) + "</div>";
+    }).join("");
+  }
+
+  function renderHabitBoard(){
+    var board = document.getElementById("habitBoard");
+    if(!state.habits.length){
+      board.innerHTML = '<div class="empty"><b>The card is blank.</b>Add a habit on the right and it gets a row here.</div>';
+      document.getElementById("streakList").innerHTML =
+        '<div class="empty">Streaks show up once you have a habit punched.</div>';
+      return;
+    }
+    var days = last7();
+    board.innerHTML =
+      '<div class="card-strip" style="margin-bottom:6px">' +
+        days.map(function(d){ return '<div class="daylab">' + DOW[(d.getDay()+6)%7] + "</div>"; }).join("") +
+      "</div>" +
+      state.habits.map(function(h){
+        return '<div class="habit"><div class="habit-top">' +
+          '<span class="habit-name">' + esc(h.name) + "</span>" +
+          '<button class="xx" data-delhabit="' + h.id + '" aria-label="Delete habit ' + esc(h.name) + '">&#10005;</button>' +
+          "</div>" + stripHTML(h, days) + "</div>";
+      }).join("");
+
+    document.getElementById("streakList").innerHTML = state.habits.map(function(h){
+      var s = streak(h);
+      var wk = last7().filter(function(d){ return h.done[key(d)]; }).length;
+      return '<div class="topic"><div class="topic-top">' +
+        '<span class="topic-name">' + esc(h.name) + "</span>" +
+        '<span class="hrs">' + s + "d &middot; " + wk + "/7 this week</span></div>" +
+        '<div class="bar"><i style="width:' + Math.round(wk/7*100) + '%"' + (wk===7?' class="full"':"") + "></i></div></div>";
+    }).join("");
+  }
+
+  var taskFilter = "open";
+  function taskSort(a,b){
+    var p = {High:0,Medium:1,Low:2};
+    if(a.done !== b.done) return a.done ? 1 : -1;
+    if(a.due !== b.due) return (a.due||"9999").localeCompare(b.due||"9999");
+    return p[a.pri] - p[b.pri];
+  }
+  function taskHTML(t){
+    var tk = key(today());
+    var late = t.due && !t.done && t.due < tk;
+    var dueTxt = "";
+    if(t.due) dueTxt = t.due === tk ? "today" : (t.due === key(shift(today(),1)) ? "tomorrow" : t.due);
+    return '<li class="task" data-done="' + (t.done?1:0) + '">' +
+      '<button class="tick" data-task="' + t.id + '" data-on="' + (t.done?1:0) + '" aria-pressed="' + (t.done?"true":"false") +
+      '" aria-label="Complete ' + esc(t.title) + '"></button>' +
+      '<div class="task-body"><div class="task-title">' + esc(t.title) + "</div>" +
+      '<div class="meta"><span class="pri ' + t.pri.toLowerCase().slice(0,3) + '">' + t.pri + "</span>" +
+      "<span>" + esc(t.cat) + "</span>" +
+      (dueTxt ? '<span class="due' + (late?" late":"") + '">' + (late?"overdue &middot; ":"") + dueTxt + "</span>" : "") +
+      "</div></div>" +
+      '<button class="xx" data-deltask="' + t.id + '" aria-label="Delete task">&#10005;</button></li>';
+  }
+  function renderTasks(){
+    var tk = key(today());
+    var list = state.tasks.slice().sort(taskSort).filter(function(t){
+      if(taskFilter === "open") return !t.done;
+      if(taskFilter === "done") return t.done;
+      if(taskFilter === "today") return !t.done && t.due && t.due <= tk;
+      return !t.done && t.cat === taskFilter;
+    });
+    document.getElementById("taskCount").textContent =
+      state.tasks.filter(function(t){ return !t.done; }).length + " open";
+    var el = document.getElementById("taskList");
+    el.innerHTML = list.length ? list.map(taskHTML).join("") :
+      '<li class="empty"><b>Nothing here.</b>' +
+      (taskFilter === "done" ? "Completed tasks will collect in this view." : "Add a task on the right to fill this list.") + "</li>";
+
+    var due = state.tasks.filter(function(t){ return !t.done && t.due && t.due <= tk; }).sort(taskSort);
+    document.getElementById("dueCount").textContent = due.length ? due.length + " waiting" : "";
+    document.getElementById("todayTasks").innerHTML = due.length ? due.map(taskHTML).join("") :
+      '<li class="empty"><b>Nothing due today.</b>Good day to pull something forward from the Tasks tab.</li>';
+  }
+
+  function fillTopicSelects(){
+    var opts = state.topics.map(function(t){
+      return '<option value="' + t.id + '">' + esc(t.name) + "</option>";
+    }).join("");
+    ["qsTopic","sTopic"].forEach(function(id){
+      var el = document.getElementById(id), keep = el.value;
+      el.innerHTML = opts || '<option value="">Add a topic first</option>';
+      if(keep) el.value = keep;
+    });
+  }
+
+  function renderStudy(){
+    var ws = weekStart();
+    var box = document.getElementById("topicList");
+    if(!state.topics.length){
+      box.innerHTML = '<div class="empty"><b>No topics yet.</b>Add one below — Core Java, Spring Boot, whatever you are working through.</div>';
+    } else {
+      box.innerHTML = state.topics.map(function(t){
+        var m = minutesIn(ws, t.id), goal = t.goal*60, pct = Math.min(100, Math.round(m/goal*100));
+        return '<div class="topic"><div class="topic-top">' +
+          '<span class="topic-name">' + esc(t.name) + "</span>" +
+          '<span class="hrs">' + hrs(m) + "h / " + t.goal + "h</span>" +
+          '<button class="xx" data-deltopic="' + t.id + '" aria-label="Delete topic ' + esc(t.name) + '">&#10005;</button>' +
+          "</div>" +
+          '<div class="bar"><i class="' + (pct>=100?"full":"") + '" style="width:' + pct + '%"></i></div></div>';
+      }).join("");
+    }
+
+    var recent = state.sessions.slice().sort(function(a,b){
+      return a.date === b.date ? b.at - a.at : b.date.localeCompare(a.date);
+    }).slice(0,12);
+    document.getElementById("sessionList").innerHTML = recent.length ? recent.map(function(s){
+      return '<div class="sess"><span class="when">' + s.date.slice(5) + "</span>" +
+        '<span class="what"><b>' + esc(topicName(s.topicId)) + "</b>" +
+        (s.note ? " &mdash; " + esc(s.note) : "") + "</span>" +
+        '<span class="when">' + s.minutes + "m</span>" +
+        '<button class="xx" data-delsess="' + s.id + '" aria-label="Delete session">&#10005;</button></div>';
+    }).join("") : '<div class="empty"><b>No sessions logged.</b>Log one on the right and it lands here.</div>';
+
+    // today panel
+    var tm = minutesIn(today());
+    var byTopic = state.topics.map(function(t){
+      return {name:t.name, m:minutesIn(today(), t.id)};
+    }).filter(function(x){ return x.m > 0; });
+    document.getElementById("todayStudy").innerHTML =
+      '<div class="topic-top"><span class="topic-name">Today\'s study</span><span class="hrs">' + hrs(tm) + "h</span></div>" +
+      (byTopic.length
+        ? byTopic.map(function(x){ return '<div class="sess"><span class="what">' + esc(x.name) + '</span><span class="when">' + x.m + "m</span></div>"; }).join("")
+        : '<div class="empty">Nothing logged yet today.</div>');
+  }
+
+  function renderStats(){
+    var ws = weekStart(), wsk = key(ws);
+    var done = state.tasks.filter(function(t){ return t.done && t.doneOn && t.doneOn >= wsk; }).length;
+    var mins = minutesIn(ws);
+    var slots = state.habits.length * 7, hits = 0;
+    state.habits.forEach(function(h){
+      for(var i=0;i<7;i++){ if(h.done[key(shift(ws,i))]) hits++; }
+    });
+    var best = state.habits.reduce(function(m,h){ return Math.max(m, streak(h)); }, 0);
+    document.getElementById("weekStats").innerHTML =
+      '<div class="stat"><b>' + hrs(mins) + "</b><span>study hours</span></div>" +
+      '<div class="stat"><b>' + done + "</b><span>tasks done</span></div>" +
+      '<div class="stat"><b>' + (slots ? Math.round(hits/slots*100) : 0) + "%</b><span>habits hit</span></div>" +
+      '<div class="stat accent"><b>' + best + "</b><span>best streak</span></div>";
+  }
+
+  function renderAll(){
+    renderTodayHabits(); renderHabitBoard(); renderTasks();
+    fillTopicSelects(); renderStudy(); renderStats();
+  }
+
+  /* ---------- events ---------- */
+  document.querySelectorAll(".tab").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".tab").forEach(function(b){ b.setAttribute("aria-selected","false"); });
+      btn.setAttribute("aria-selected","true");
+      ["today","habits","tasks","study"].forEach(function(v){
+        document.getElementById("view-" + v).classList.toggle("hidden", v !== btn.dataset.view);
+      });
+    });
+  });
+
+  function toggleHabit(id, k, el){
+    var h = state.habits.filter(function(x){ return x.id === id; })[0];
+    if(!h) return;
+    if(k > key(today())) return;
+    if(h.done[k]) delete h.done[k]; else h.done[k] = true;
+    if(el){ el.classList.add("pop"); setTimeout(function(){ el.classList.remove("pop"); }, 130); }
+    save(); renderAll();
+  }
+
+  document.addEventListener("click", function(e){
+    var el = e.target.closest("button");
+    if(!el) return;
+    if(el.dataset.h)          return toggleHabit(el.dataset.h, el.dataset.d, el);
+    if(el.dataset.todayhabit) return toggleHabit(el.dataset.todayhabit, key(today()));
+    if(el.dataset.delhabit){
+      state.habits = state.habits.filter(function(h){ return h.id !== el.dataset.delhabit; });
+      save(); renderAll(); return;
+    }
+    if(el.dataset.task){
+      var t = state.tasks.filter(function(x){ return x.id === el.dataset.task; })[0];
+      if(t){ t.done = !t.done; t.doneOn = t.done ? key(today()) : null; save(); renderAll(); }
+      return;
+    }
+    if(el.dataset.deltask){
+      state.tasks = state.tasks.filter(function(x){ return x.id !== el.dataset.deltask; });
+      save(); renderAll(); return;
+    }
+    if(el.dataset.deltopic){
+      state.topics = state.topics.filter(function(x){ return x.id !== el.dataset.deltopic; });
+      save(); renderAll(); return;
+    }
+    if(el.dataset.delsess){
+      state.sessions = state.sessions.filter(function(x){ return x.id !== el.dataset.delsess; });
+      save(); renderAll(); return;
+    }
+    if(el.classList.contains("chip")){
+      document.querySelectorAll("#taskFilters .chip").forEach(function(c){ c.setAttribute("aria-pressed","false"); });
+      el.setAttribute("aria-pressed","true");
+      taskFilter = el.dataset.f; renderTasks(); return;
+    }
+  });
+
+  function addHabit(){
+    var i = document.getElementById("habitName"), v = i.value.trim();
+    if(!v) return i.focus();
+    state.habits.push({id:uid(), name:v, done:{}});
+    i.value = ""; save(); renderAll();
+  }
+  document.getElementById("habitAdd").addEventListener("click", addHabit);
+  document.getElementById("habitName").addEventListener("keydown", function(e){ if(e.key === "Enter") addHabit(); });
+
+  function addTask(){
+    var i = document.getElementById("tTitle"), v = i.value.trim();
+    if(!v) return i.focus();
+    state.tasks.push({
+      id:uid(), title:v,
+      pri:document.getElementById("tPri").value,
+      cat:document.getElementById("tCat").value,
+      due:document.getElementById("tDue").value || "",
+      done:false, doneOn:null
+    });
+    i.value = ""; document.getElementById("tDue").value = "";
+    save(); renderAll();
+  }
+  document.getElementById("taskAdd").addEventListener("click", addTask);
+  document.getElementById("tTitle").addEventListener("keydown", function(e){ if(e.key === "Enter") addTask(); });
+
+  function logSession(topicSel, minSel, dateStr, noteSel){
+    var tid = document.getElementById(topicSel).value;
+    var m = parseInt(document.getElementById(minSel).value, 10);
+    if(!tid){ note("Add a topic first"); return; }
+    if(!m || m < 1){ document.getElementById(minSel).focus(); return; }
+    var nEl = document.getElementById(noteSel);
+    state.sessions.push({id:uid(), topicId:tid, minutes:Math.min(m,1440), date:dateStr, note:nEl.value.trim(), at:Date.now()});
+    nEl.value = ""; save(); renderAll(); note("Session logged");
+  }
+  document.getElementById("qsAdd").addEventListener("click", function(){
+    logSession("qsTopic","qsMin", key(today()), "qsNote");
+  });
+  document.getElementById("sAdd").addEventListener("click", function(){
+    logSession("sTopic","sMin", document.getElementById("sDate").value || key(today()), "sNote");
+  });
+
+  document.getElementById("topAdd").addEventListener("click", function(){
+    var i = document.getElementById("topName"), v = i.value.trim();
+    if(!v) return i.focus();
+    var g = parseInt(document.getElementById("topGoal").value, 10) || 3;
+    state.topics.push({id:uid(), name:v, goal:Math.max(1, Math.min(60, g))});
+    i.value = ""; save(); renderAll();
+  });
+
+  var resetBtn = document.getElementById("resetAll");
+  var resetBox = document.getElementById("resetConfirm");
+  function showReset(on){
+    resetBtn.style.display = on ? "none" : "";
+    resetBox.style.display = on ? "inline-flex" : "none";
+    resetBox.classList.toggle("hidden", !on);
+    if(on) document.getElementById("resetNo").focus();
+  }
+  resetBtn.addEventListener("click", function(){ showReset(true); });
+  document.getElementById("resetNo").addEventListener("click", function(){
+    showReset(false); resetBtn.focus();
+  });
+  document.getElementById("resetYes").addEventListener("click", function(){
+    state = {habits:[], tasks:[], topics:[], sessions:[]};
+    showReset(false);
+    if(claudeStorage){
+      try{ Promise.resolve(window.storage.delete(KEY)).catch(function(){}); }catch(e){}
+    } else if(localOk){
+      try{ localStorage.removeItem(KEY); }catch(e){}
+    }
+    save(); renderAll(); note("Cleared");
+    resetBtn.focus();
+  });
+
+  /* ---------- boot ---------- */
+  var t = today();
+  document.getElementById("todayLong").textContent =
+    t.toLocaleDateString(undefined, {weekday:"long", day:"numeric", month:"long"});
+  document.getElementById("weekLabel").textContent =
+    "week of " + weekStart().toLocaleDateString(undefined, {day:"numeric", month:"short"});
+  document.getElementById("sDate").value = key(t);
+  document.getElementById("tDue").min = "2000-01-01";
+
+  load().then(function(){
+    renderAll();
+    document.getElementById("saveNote").textContent = storageOn ? "Saves automatically" : "This session only";
+    document.getElementById("saveNote").style.opacity = ".35";
+  });
+
+  // Offline support only applies once this is served over http(s)
+  // (e.g. hosted on GitHub Pages) — Claude's artifact preview and
+  // plain local files skip it safely.
+  if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("sw.js").catch(function(){ /* fine without it */ });
+    });
+  }
+})();
+</script>

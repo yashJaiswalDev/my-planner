@@ -1,0 +1,14 @@
+{
+  "name": "Punch·Card — habits, tasks, study",
+  "short_name": "Punch·Card",
+  "description": "A daily planner for habits, tasks and study.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#E3E7E1",
+  "theme_color": "#E3E7E1",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
